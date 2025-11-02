@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VITAMIN VAULT </title>
+  <meta name="description" content="Single-file colorful e-commerce demo for Vitamin Vault — products, cart, login, location, mock payments." />
+  <style>
+    /* ---------- Reset & base ---------- */
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;color:#222}
+    a{color:inherit;text-decoration:none}
+    img{max-width:100%;display:block}
+
+    /* ---------- Top gradient header ---------- */
+    .topbar{background:linear-gradient(90deg,#6EE7B7,#60A5FA 40%,#A78BFA);padding:18px 22px;color:white;display:flex;align-items:center;gap:14px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .brand img{width:48px;height:48px;object-fit:contain;border-radius:8px;background:#fff;padding:6px}
+    .brand h1{font-size:20px;letter-spacing:0.6px}
+    .search{margin-left:18px;flex:1}
+    .search input{width:100%;padding:10px 12px;border-radius:12px;border:0;outline:none}
+    .top-actions{display:flex;gap:10px;align-items:center}
+    .btn{background:rgba(255,255,255,0.12);border:0;color:#fff;padding:8px 12px;border-radius:10px;cursor:pointer}
+
+    /* ---------- Layout ---------- */n
+    .container{max-width:1150px;margin:22px auto;padding:0 18px}
+    .grid{display:grid;grid-template-columns:1fr 340px;gap:20px}
+
+    /* ---------- Product list ---------- */
+    .products{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+    .card{background:white;border-radius:12px;padding:12px;box-shadow:0 6px 18px rgba(15,23,42,0.06);display:flex;flex-direction:column;gap:10px}
+    .card .thumb{height:160px;border-radius:8px;overflow:hidden;background:#f6f7fb;display:flex;align-items:center;justify-content:center}
+    .card h3{font-size:16px}
+    .price-row{display:flex;justify-content:space-between;align-items:center;margin-top:auto}
+    .price{font-weight:700}
+    .small{font-size:13px;color:#666}
+    .card .actions{display:flex;gap:8px}
+    .primary{background:linear-gradient(90deg,#10B981,#3B82F6);color:white;border:0;padding:8px 12px;border-radius:10px;cursor:pointer}
+    .ghost{background:transparent;border:1px solid #ddd;padding:8px 12px;border-radius:10px;cursor:pointer}
+
+    /* ---------- Cart sidebar ---------- */
+    .cart{background:linear-gradient(180deg,#fff,#f8fafc);border-radius:12px;padding:14px;height:fit-content}
+    .cart h2{font-size:18px;margin-bottom:8px}
+    .cart .items{display:flex;flex-direction:column;gap:10px;max-height:360px;overflow:auto;padding-right:6px}
+    .cart-item{display:flex;gap:10px;align-items:center}
+    .cart-item img{width:56px;height:56px;border-radius:8px;object-fit:cover}
+    .qty{display:flex;gap:6px;align-items:center}
+    .total{margin-top:12px;display:flex;justify-content:space-between;font-weight:700}
+
+    /* ---------- Modals ---------- */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,0.5);display:none;align-items:center;justify-content:center;padding:18px;z-index:80}
+    .modal{background:white;border-radius:12px;padding:18px;max-width:620px;width:100%;box-shadow:0 20px 50px rgba(2,6,23,0.4)}
+    .modal h3{margin-bottom:8px}
+    .form-row{display:flex;gap:8px;margin-bottom:8px}
+    .form-row input, .form-row select, textarea{flex:1;padding:10px;border-radius:8px;border:1px solid #e6e9ef}
+
+    /* ---------- Location & footer ---------- */
+    .location{margin-top:12px;background:#fff7ed;padding:10px;border-radius:10px;display:flex;gap:8px;align-items:center}
+    .mapframe{height:220px;border-radius:10px;border:1px solid #e6e9ef;overflow:hidden}
+
+    /* ---------- Responsive ---------- */
+    @media (max-width:980px){.grid{grid-template-columns:1fr}.cart{order:2}.products{order:1}}
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <!-- Replace 'logo.png' with your logo file -->
+      <img src="vitamin vault.png" alt="Vitamin Vault logo" onerror="this.style.display='none'">
+      <div>
+        <h1>VITAMIN VAULT</h1>
+        <div style="font-size:12px;opacity:0.9">Healthy essentials • Supplements • Vitamins</div>
+      </div>
+    </div>
+
+    <div class="search">
+      <input id="searchInput" placeholder="Search vitamins, supplements, brands..." />
+    </div>
+
+    <div class="top-actions">
+      <button class="btn" id="locBtn">Share location</button>
+      <button class="btn" id="loginBtn">Sign in / Register</button>
+      <button class="btn" id="cartToggle">Cart (<span id="cartCount">0</span>)</button>
+    </div>
+  </div>
+
+  <main class="container">
+    <div class="grid">
+      <!-- Product column -->
+      <section>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div>
+            <h2 style="font-size:20px">Shop</h2>
+            <div class="small">Colorful, easy shopping for your own store</div>
+          </div>
+          <div>
+            <select id="sortSelect" style="padding:8px;border-radius:10px;border:1px solid #e6e9ef">
+              <option value="default">Sort: Featured</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="products" id="products"></div>
+      </section>
+
+      <!-- Cart / checkout column -->
+      <aside class="cart" id="cartSidebar">
+        <h2>Your Cart</h2>
+        <div class="small">Items you add will appear here</div>
+        <div class="items" id="cartItems"></div>
+        <div class="total"><span>Total</span><span id="cartTotal">$0.00</span></div>
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <button class="primary" id="checkoutBtn">Buy Now</button>
+          <button class="ghost" id="clearCartBtn">Clear</button>
+        </div>
+
+        <div class="location" style="margin-top:14px;flex-direction:column;align-items:flex-start">
+          <div style="display:flex;justify-content:space-between;width:100%">
+            <strong>Your location</strong>
+            <small id="locStatus">Not shared</small>
+          </div>
+          <div id="locPreview" style="width:100%;margin-top:8px"></div>
+        </div>
+      </aside>
+    </div>
+
+    <footer style="text-align:center;margin-top:22px;color:#666;font-size:14px">
+      © <strong>VITAMIN VAULT</strong>  • Replace logos & product images before production
+    </footer>
+  </main>
+
+  <!-- ---------- Modals ---------- -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" id="modalContent"></div>
+  </div>
+
+  <script>
+    /* ---------- Sample product data (replace images) ---------- */
+    const productsData = [
+      {id:1,name:'Pakistan’s First Sublingual Mecobalamin with D3 and K2',desc:'Supports energy production and overall health',price:12.99,img:'mecobalamin-2.jpg'},
+      {id:2,name:'Omega-3 Fish Oil 1000mg',desc:'Heart & brain support',price:18.50,img:'magnesium-white-1.jpg'},
+      {id:3,name:'Multivitamin (Men) 30 tabs',desc:'Daily multivitamin',price:14.00,img:'lglutathione-1.jpg'},
+      {id:4,name:'Vitamin D3 1000 IU',desc:'Bone health',price:9.75,img:'algea-calcium-2.jpg'},
+      {id:5,name:'Probiotic 30 caps',desc:'Gut health & digestion',price:21.20,img:'ahhh.jpg'},
+      {id:6,name:'Calcium + Magnesium',desc:'Bone & muscle support',price:13.40,img:'multivitamin-2.jpg'},
+      {id:7,name:'Vitamin C 500mg',desc:'Immune support',price:11.00,img:'ooo.jpg'},
+      {id:8,name:'Zinc Lozenges 25mg',desc:'Immune health',price:7.99,img:'aaa.jpg'},
+      {id:9,name:'Ashwagandha 300mg',desc:'Stress relief & vitality',price:15.30,img:'ashwagandha-1.jpg'},
+      {id:10,name:'Biotin 5000mcg',desc:'Hair, skin & nails',price:10.50,img:'biotin-1.jpg'},
+
+    ];
+
+    /* ---------- App state ---------- */
+    const state = {
+      products: productsData.slice(),
+      cart: JSON.parse(localStorage.getItem('vv_cart')||'[]'),
+      user: JSON.parse(localStorage.getItem('vv_user')||'null'),
+      location: JSON.parse(localStorage.getItem('vv_loc')||'null')
+    }
+
+    /* ---------- Helpers ---------- */
+    const $ = id=>document.getElementById(id);
+    const currency = v=>'$'+v.toFixed(2);
+
+    /* ---------- Render products ---------- */
+    function renderProducts(list){
+      const el = $('products'); el.innerHTML='';
+      list.forEach(p=>{
+        const card = document.createElement('div'); card.className='card';
+        card.innerHTML = `
+          <div class="thumb"><img src="${p.img}" alt="${p.name}" onerror="this.src='https://via.placeholder.com/150'"></div>
+          <h3>${p.name}</h3>
+          <div class="small">${p.desc}</div>
+          <div class="price-row">
+            <div class="price">${currency(p.price)}</div>
+            <div class="actions">
+              <button class="ghost" onclick="quickView(${p.id})">Quick</button>
+              <button class="primary" onclick="addToCart(${p.id})">Add to cart</button>
+            </div>
+          </div>`;
+        el.appendChild(card);
+      })
+    }
+
+    /* ---------- Cart functions ---------- */
+    function saveCart(){ localStorage.setItem('vv_cart', JSON.stringify(state.cart)); updateCartUI(); }
+
+    function addToCart(id){
+      const prod = state.products.find(p=>p.id===id); if(!prod) return;
+      const item = state.cart.find(c=>c.id===id);
+      if(item) item.qty++ ; else state.cart.push({id:prod.id,name:prod.name,price:prod.price,img:prod.img,qty:1});
+      saveCart();
+      flash('Added to cart');
+    }
+
+    function updateCartUI(){
+      const itemsEl = $('cartItems'); itemsEl.innerHTML='';
+      let total=0, count=0;
+      state.cart.forEach(ci=>{
+        total += ci.price*ci.qty; count += ci.qty;
+        const row = document.createElement('div'); row.className='cart-item';
+        row.innerHTML = `
+          <img src="${ci.img}" onerror="this.src='https://via.placeholder.com/80'">
+          <div style="flex:1">
+            <div style="font-weight:600">${ci.name}</div>
+            <div class="small">${currency(ci.price)} × ${ci.qty}</div>
+          </div>
+          <div class="qty">
+            <button onclick="changeQty(${ci.id}, -1)">-</button>
+            <div>${ci.qty}</div>
+            <button onclick="changeQty(${ci.id}, 1)">+</button>
+            <button onclick="removeItem(${ci.id})" style="margin-left:8px">✕</button>
+          </div>`;
+        itemsEl.appendChild(row);
+      });
+      $('cartTotal').textContent = currency(total);
+      $('cartCount').textContent = count;
+    }
+
+    function changeQty(id, delta){ const item=state.cart.find(c=>c.id===id); if(!item) return; item.qty += delta; if(item.qty<1) item.qty=1; saveCart(); }
+    function removeItem(id){ state.cart = state.cart.filter(c=>c.id!==id); saveCart(); }
+    function clearCart(){ state.cart=[]; saveCart(); }
+
+    /* ---------- Quick view modal ---------- */
+    function quickView(id){ const p = state.products.find(x=>x.id===id); openModal(`
+      <h3>${p.name}</h3>
+      <div style="display:flex;gap:12px">
+        <div style="flex:1"><img src='${p.img}' onerror="this.src='https://via.placeholder.com/300x180'"></div>
+        <div style="flex:1">
+          <p class='small'>${p.desc}</p>
+          <p style='font-weight:700;margin-top:12px'>${currency(p.price)}</p>
+          <div style='margin-top:8px;display:flex;gap:8px'><button class='primary' onclick='addToCart(${p.id}); closeModal()'>Add to cart</button><button class='ghost' onclick='closeModal()'>Close</button></div>
+        </div>
+      </div>`)
+    }
+
+    /* ---------- Modal helpers ---------- */
+    function openModal(html){ $('modalContent').innerHTML=html; $('modalBackdrop').style.display='flex'; }
+    function closeModal(){ $('modalBackdrop').style.display='none'; $('modalContent').innerHTML=''; }
+
+    /* ---------- Authentication (client-only demo) ---------- */
+    function showAuth(){
+      openModal(`
+        <h3>Sign in / Register</h3>
+        <div class='small'>This is a demo: credentials are stored locally in your browser (localStorage).</div>
+        <hr style='margin:10px 0'>
+        <div class='form-row'><input id='authName' placeholder='Full name'></div>
+        <div class='form-row'><input id='authEmail' placeholder='Email'></div>
+        <div class='form-row'><input id='authPass' type='password' placeholder='Password'></div>
+        <div style='display:flex;gap:8px'><button class='primary' onclick='register()'>Register</button><button class='ghost' onclick='login()'>Sign in</button></div>
+        <div style='margin-top:10px' id='authMsg'></div>
+      `)
+    }
+    function register(){ const name=$('authName').value, email=$('authEmail').value, pass=$('authPass').value; if(!email||!pass) return alert('Enter email & password'); const user={name,email,pass}; localStorage.setItem('vv_user',JSON.stringify(user)); state.user=user; $('authMsg').textContent='Registered! You are signed in.'; setTimeout(closeModal,900); }
+    function login(){ const email=$('authEmail').value, pass=$('authPass').value; const u=JSON.parse(localStorage.getItem('vv_user')||'null'); if(!u||u.email!==email||u.pass!==pass){$('authMsg').textContent='Invalid credentials'; return;} state.user=u; $('authMsg').textContent='Signed in as '+u.name; setTimeout(closeModal,700); }
+
+    /* ---------- Checkout flow (mock) ---------- */
+    function checkout(){
+      if(state.cart.length===0) return alert('Cart is empty');
+      const userName = state.user ? state.user.name : '';
+      openModal(`
+        <h3>Checkout</h3>
+        <div class='small'>${userName ? 'Signed in as '+userName : 'You are checking out as guest.'}</div>
+        <hr style='margin:10px 0'>
+        <div class='form-row'><input id='shipName' placeholder='Recipient name' value='${userName||''}'></div>
+        <div class='form-row'><input id='shipPhone' placeholder='Phone number'></div>
+        <div class='form-row'><textarea id='shipAddr' placeholder='Delivery address' rows='3'></textarea></div>
+        <div style='margin-top:8px'><strong>Payment method</strong></div>
+        <div style='display:flex;gap:8px;margin-top:8px'>
+          <label><input type='radio' name='pm' value='easypaisa' checked> Easypaisa</label>
+          <label><input type='radio' name='pm' value='jazzcash'> JazzCash</label>
+          <label><input type='radio' name='pm' value='card'> Debit/Credit Card</label>
+          <label><input type='radio' name='pm' value='cod'> Cash on Delivery</label>
+        </div>
+        <div id='cardArea' style='margin-top:10px;display:none'>
+          <div class='form-row'><input id='cardNum' placeholder='Card number'></div>
+          <div class='form-row'><input id='cardExp' placeholder='MM/YY'><input id='cardCvc' placeholder='CVC'></div>
+        </div>
+        <div style='margin-top:12px;display:flex;gap:8px'><button class='primary' onclick='processPayment()'>Pay / Place Order</button><button class='ghost' onclick='closeModal()'>Cancel</button></div>
+      `);
+
+      // show card fields when needed
+      setTimeout(()=>{
+        document.querySelectorAll('input[name="pm"]').forEach(r=>r.addEventListener('change',e=>{
+          $('cardArea').style.display = e.target.value==='card' ? 'block' : 'none';
+        }));
+      },50);
+    }
+
+    function processPayment(){
+      const pm = document.querySelector('input[name="pm"]:checked').value;
+      // Simple validation
+      const name = $('shipName').value.trim(); if(!name) return alert('Enter recipient name');
+      // Mock processing: show success message and clear cart
+      if(pm==='card'){
+        const num = $('cardNum').value.replace(/\s/g,''); if(num.length<12) return alert('Enter valid card number (demo)');
+      }
+      closeModal();
+      openModal(`<h3>Thank you!</h3><p>Your order has been placed using <strong>${pm.toUpperCase()}</strong>. This is a demo — no real payment was processed.</p><div style='margin-top:12px'><button class='primary' onclick='closeModal()'>OK</button></div>`);
+      state.cart = []; saveCart();
+    }
+
+    /* ---------- Location support ---------- */
+    function shareLocation(){
+      if(!navigator.geolocation) return alert('Geolocation not supported');
+      $('locStatus').textContent='Sharing...';
+      navigator.geolocation.getCurrentPosition(pos=>{
+        const l = {lat:pos.coords.latitude,lon:pos.coords.longitude,ts:Date.now()}; state.location=l; localStorage.setItem('vv_loc',JSON.stringify(l)); renderLocation(); $('locStatus').textContent='Shared';
+      },err=>{alert('Could not get location: '+err.message); $('locStatus').textContent='Denied'});
+    }
+
+    function renderLocation(){
+      const p = state.location; const preview = $('locPreview'); preview.innerHTML='';
+      if(!p) { preview.textContent='No location stored'; return; }
+      const link = document.createElement('a'); link.href=`https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=18/${p.lat}/${p.lon}`; link.target='_blank';
+      link.textContent = `Open on map — ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`;
+      preview.appendChild(link);
+      const map = document.createElement('div'); map.className='mapframe'; map.innerHTML = `<iframe src='https://www.openstreetmap.org/export/embed.html?bbox=${p.lon-0.01}%2C${p.lat-0.01}%2C${p.lon+0.01}%2C${p.lat+0.01}&layer=mapnik&marker=${p.lat}%2C${p.lon}' style='width:100%;height:100%;border:0'></iframe>`;
+      preview.appendChild(map);
+    }
+
+    /* ---------- Small utilities ---------- */
+    function flash(msg){ const prev = document.createElement('div'); prev.style.position='fixed'; prev.style.right='18px'; prev.style.bottom='18px'; prev.style.background='rgba(16,185,129,0.95)'; prev.style.color='#fff'; prev.style.padding='10px 14px'; prev.style.borderRadius='8px'; prev.style.boxShadow='0 10px 30px rgba(16,24,40,0.2)'; prev.textContent=msg; document.body.appendChild(prev); setTimeout(()=>prev.remove(),1200); }
+
+    /* ---------- Misc UI wiring ---------- */
+    document.getElementById('loginBtn').addEventListener('click', showAuth);
+    document.getElementById('cartToggle').addEventListener('click', ()=>{ window.scrollTo({top:0,behavior:'smooth'}); flash('Cart highlighted'); });
+    document.getElementById('clearCartBtn').addEventListener('click', ()=>{ if(confirm('Clear cart?')) clearCart(); });
+    document.getElementById('checkoutBtn').addEventListener('click', checkout);
+    document.getElementById('locBtn').addEventListener('click', shareLocation);
+    document.getElementById('searchInput').addEventListener('input', e=>{
+      const q = e.target.value.trim().toLowerCase(); renderProducts(state.products.filter(p=>p.name.toLowerCase().includes(q)||p.desc.toLowerCase().includes(q)));
+    });
+    document.getElementById('sortSelect').addEventListener('change', e=>{
+      const v = e.target.value; let arr = state.products.slice(); if(v==='price-asc') arr.sort((a,b)=>a.price-b.price); if(v==='price-desc') arr.sort((a,b)=>b.price-a.price); renderProducts(arr);
+    });
+
+    // click outside to close modal
+    document.getElementById('modalBackdrop').addEventListener('click', e=>{ if(e.target.id==='modalBackdrop') closeModal(); });
+
+    // init
+    renderProducts(state.products); updateCartUI(); renderLocation();
+
+  </script>
+</body>
+</html>
